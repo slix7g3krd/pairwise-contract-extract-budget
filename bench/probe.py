@@ -18,7 +18,7 @@ pipeline = importlib.import_module("ai.pipeline")
 KIND = "mae"
 N = 20000
 SEED = 11
-PARAMS = {"span": 200, "width": 11, "labels": 10}
+PARAMS = {"span": 200, "width": 11, "labels": 10, "scale": 100}
 TARGETS = {"p50_ms": 180.0, "p99_ms": 450.0, "throughput": 60.0, "peak_mb": 512.0, "quality": 0.96}
 
 _CACHE = {}
@@ -111,5 +111,8 @@ if __name__ == "__main__":
     print(json.dumps(m, ensure_ascii=False, indent=2))
     for k, v in TARGETS.items():
         actual = m.get(k)
-        flag = "PASS" if actual is not None and actual >= v else "FAIL"
+        # 延迟与内存为越小越优，其余指标越大越优。
+        lower_is_better = k.endswith("_ms") or k.endswith("_mb")
+        ok = (actual <= v) if lower_is_better else (actual >= v)
+        flag = "PASS" if actual is not None and ok else "FAIL"
         print(f"{k:12s} target={v} actual={actual} {flag}")
